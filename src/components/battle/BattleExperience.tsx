@@ -327,7 +327,7 @@ export function BattleExperience() {
             <Button
               onClick={() => {
                 navigator.clipboard.writeText(
-                  `${result.winnerSummary} Compare your birthdays at https://bornrare.cv!`
+                  `${result.winnerSummary} Compare your birthdays at https://www.bornrare.cv/`
                 );
                 setCopiedShare(true);
                 setTimeout(() => setCopiedShare(false), 2000);

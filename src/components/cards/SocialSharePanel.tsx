@@ -16,6 +16,8 @@ import { Button } from "@/components/ui/primitives";
 import type { BirthdayAnalysisResult, ExportDimensionPreset, PublicCardPayload } from "@/types/bornrare";
 import { EXPORT_DIMENSION_PRESETS } from "@/lib/card-generator/themes";
 
+const PUBLIC_SITE_URL = "https://www.bornrare.cv/";
+
 interface SocialSharePanelProps {
   analysis: BirthdayAnalysisResult;
   payload: PublicCardPayload;
@@ -44,7 +46,7 @@ export function SocialSharePanel({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const buildCaption = (link?: string | null) => {
-    const targetLink = link || "https://bornrare.cv";
+    const targetLink = link || PUBLIC_SITE_URL;
     return analysis.primaryRarity.rarityScore !== null
       ? `I just discovered how rare my birthday is! ✨\n\nMy birthday rarity score: ${analysis.primaryRarity.rarityScore}/100 (${analysis.primaryRarity.rarityBadge}).\n\nView my card & check yours: ${targetLink}\n\n#BornRare #BirthdayRarity #DiscoverYourRarity`
       : `I just unlocked my birthday identity card on BornRare! ✨\n\nView my card & check yours: ${targetLink}\n\n#BornRare #BirthdayIdentity`;
@@ -219,11 +221,10 @@ export function SocialSharePanel({
 
     if (platform === "x" || platform === "linkedin") {
       // Copy PNG to clipboard FIRST while this document is focused, then open share composer.
-      const [copiedImg, createdUrl] = await Promise.all([
-        copyCardImageToClipboard(platform === "x" ? "x-post" : "linkedin"),
-        ensureShareUrl(),
-      ]);
-      const url = createdUrl ?? "https://bornrare.cv";
+      const copiedImg = await copyCardImageToClipboard(
+        platform === "x" ? "x-post" : "linkedin"
+      );
+      const url = PUBLIC_SITE_URL;
       const encodedUrl = encodeURIComponent(url);
       const shortTweet =
         analysis.primaryRarity.rarityScore !== null
@@ -239,13 +240,13 @@ export function SocialSharePanel({
 
       setStatusMsg(
         copiedImg
-          ? `${platform === "x" ? "X" : "LinkedIn"} opened! Card PNG copied to clipboard (press Ctrl+V to paste photo in box, or click Post for automatic link card preview).`
-          : `${platform === "x" ? "X" : "LinkedIn"} opened with your link (auto-attaches PNG preview when posted).`
+          ? `${platform === "x" ? "X" : "LinkedIn"} opened! Card PNG copied to clipboard (press Ctrl+V in X/LinkedIn to attach the image).`
+          : `${platform === "x" ? "X" : "LinkedIn"} opened with https://www.bornrare.cv/.`
       );
       return;
     }
 
-    const url = (await ensureShareUrl()) ?? "https://bornrare.cv";
+    const url = PUBLIC_SITE_URL;
     const captionWithUrl = buildCaption(url);
 
     if (platform === "instagram") {
@@ -402,7 +403,7 @@ export function SocialSharePanel({
           size="sm"
           variant="outline"
           onClick={() => {
-            navigator.clipboard.writeText(buildCaption(shareUrl));
+            navigator.clipboard.writeText(buildCaption(PUBLIC_SITE_URL));
             setCopiedCaption(true);
             setTimeout(() => setCopiedCaption(false), 2000);
           }}
