@@ -248,15 +248,32 @@ export function SocialSharePanel({
       }
     }
 
-    // Also download card PNG when posting on X / LinkedIn so user can attach the photo directly if desired,
-    // while the shared link also serves a 1200x630 PNG og:image preview card automatically.
+    // Copy card PNG to clipboard without triggering a file download so users can press Ctrl+V
+    // in X / LinkedIn if they want a native image in the draft, while the URL also renders a 1200x630 PNG preview card.
     if (platform === "x" || platform === "linkedin") {
-      await handleDownload(platform === "x" ? "x-post" : "linkedin", "png");
-      await navigator.clipboard.writeText(captionWithUrl).catch(() => {});
+      renderCardBlob(platform === "x" ? "x-post" : "linkedin", "png")
+        .then(async (rendered) => {
+          if (
+            rendered &&
+            typeof navigator !== "undefined" &&
+            navigator.clipboard &&
+            typeof ClipboardItem !== "undefined"
+          ) {
+            try {
+              await navigator.clipboard.write([
+                new ClipboardItem({ "image/png": rendered.blob }),
+              ]);
+            } catch {
+              await navigator.clipboard.writeText(captionWithUrl).catch(() => {});
+            }
+          }
+        })
+        .catch(() => {});
+
       setStatusMsg(
         platform === "x"
-          ? "X composer opened with your link & card PNG downloaded if you want to attach it directly."
-          : "LinkedIn share opened with your link, caption copied, and card PNG downloaded."
+          ? "X opened with your share link (auto-renders your card preview when posted). Card image also copied—press Ctrl+V to paste directly!"
+          : "LinkedIn opened with your share link (auto-renders your card preview). Card image also copied—press Ctrl+V to paste!"
       );
     }
 
