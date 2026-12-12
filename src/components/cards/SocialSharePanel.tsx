@@ -218,13 +218,12 @@ export function SocialSharePanel({
     trackShareClick(platform);
 
     if (platform === "x" || platform === "linkedin") {
-      // Open popup synchronously on user click so browser never blocks it,
-      // and copy PNG to clipboard BEFORE leaving focus.
-      const popup = window.open("about:blank", "_blank", "noopener,noreferrer");
-      const copiedImg = await copyCardImageToClipboard(
-        platform === "x" ? "x-post" : "linkedin"
-      );
-      const url = (await ensureShareUrl()) ?? "https://bornrare.cv";
+      // Copy PNG to clipboard FIRST while this document is focused, then open share composer.
+      const [copiedImg, createdUrl] = await Promise.all([
+        copyCardImageToClipboard(platform === "x" ? "x-post" : "linkedin"),
+        ensureShareUrl(),
+      ]);
+      const url = createdUrl ?? "https://bornrare.cv";
       const encodedUrl = encodeURIComponent(url);
       const shortTweet =
         analysis.primaryRarity.rarityScore !== null
@@ -236,15 +235,11 @@ export function SocialSharePanel({
           ? `https://twitter.com/intent/tweet?text=${encodeURIComponent(shortTweet)}&url=${encodedUrl}&hashtags=BornRare,BirthdayRarity`
           : `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
 
-      if (popup) {
-        popup.location.href = target;
-      } else {
-        window.open(target, "_blank", "noopener,noreferrer");
-      }
+      window.open(target, "_blank", "noopener,noreferrer");
 
       setStatusMsg(
         copiedImg
-          ? `${platform === "x" ? "X" : "LinkedIn"} opened! Card PNG copied to clipboard (press Ctrl+V to paste photo in box, or click Post to auto-attach via link preview).`
+          ? `${platform === "x" ? "X" : "LinkedIn"} opened! Card PNG copied to clipboard (press Ctrl+V to paste photo in box, or click Post for automatic link card preview).`
           : `${platform === "x" ? "X" : "LinkedIn"} opened with your link (auto-attaches PNG preview when posted).`
       );
       return;
