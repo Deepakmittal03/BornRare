@@ -43,10 +43,12 @@ export function SocialSharePanel({
   const [instagramGuideOpen, setInstagramGuideOpen] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  const generatedCaption =
-    analysis.primaryRarity.rarityScore !== null
-      ? `I just discovered how rare my birthday is! ✨\n\nMy birthday rarity score: ${analysis.primaryRarity.rarityScore}/100 (${analysis.primaryRarity.rarityBadge}).\n\nDiscover your birthday identity at https://bornrare.cv\n\n#BornRare #BirthdayRarity #DiscoverYourRarity`
-      : `I just unlocked my birthday identity card on BornRare! ✨\n\nDiscover yours at https://bornrare.cv\n\n#BornRare #BirthdayIdentity`;
+  const buildCaption = (link?: string | null) => {
+    const targetLink = link || "https://bornrare.cv";
+    return analysis.primaryRarity.rarityScore !== null
+      ? `I just discovered how rare my birthday is! ✨\n\nMy birthday rarity score: ${analysis.primaryRarity.rarityScore}/100 (${analysis.primaryRarity.rarityBadge}).\n\nView my card & check yours: ${targetLink}\n\n#BornRare #BirthdayRarity #DiscoverYourRarity`
+      : `I just unlocked my birthday identity card on BornRare! ✨\n\nView my card & check yours: ${targetLink}\n\n#BornRare #BirthdayIdentity`;
+  };
 
   const renderCardBlob = async (
     targetPreset: ExportDimensionPreset = preset,
@@ -168,7 +170,7 @@ export function SocialSharePanel({
       }).catch(() => {});
     } else if (shareToken) {
       window.open(`/api/cards/${shareToken}/image`, "_blank");
-      setStatusMsg("Opened server-side rendered card fallback.");
+      setStatusMsg("Opened server-side PNG card fallback.");
     } else {
       setStatusMsg("Unable to render image in this browser. Create a public link to use server fallback.");
     }
@@ -192,55 +194,83 @@ export function SocialSharePanel({
     platform: "x" | "linkedin" | "instagram" | "whatsapp" | "telegram" | "native"
   ) => {
     trackShareClick(platform);
+    const url = (await ensureShareUrl()) ?? "https://bornrare.cv";
+    const captionWithUrl = buildCaption(url);
 
     if (platform === "instagram") {
-      // Render Instagram Portrait (1080x1350) PNG ready for Stories/Feed
       const rendered = await renderCardBlob("instagram-portrait", "png");
       if (rendered && typeof navigator !== "undefined" && navigator.canShare) {
         const file = new File([rendered.blob], rendered.filename, { type: "image/png" });
         if (navigator.canShare({ files: [file] })) {
           try {
-            await navigator.share({ files: [file], text: generatedCaption });
+            await navigator.share({
+              files: [file],
+              title: "My BornRare Birthday Card",
+              text: captionWithUrl,
+              url,
+            });
             return;
           } catch {
-            // Fall through to desktop download + copy caption
+            // Fall through to desktop download + copy caption with URL
           }
         }
       }
       await handleDownload("instagram-portrait", "png");
-      await navigator.clipboard.writeText(generatedCaption).catch(() => {});
+      await navigator.clipboard.writeText(captionWithUrl).catch(() => {});
       setInstagramGuideOpen(true);
-      setStatusMsg("Instagram card (1080×1350 PNG) downloaded and caption copied!");
+      setStatusMsg("Instagram card PNG downloaded & caption with link copied!");
       return;
     }
 
-    const url = (await ensureShareUrl()) ?? "https://bornrare.cv";
-
     if (platform === "native" && typeof navigator !== "undefined" && navigator.share) {
+      const rendered = await renderCardBlob("universal", "png");
+      const file = rendered
+        ? new File([rendered.blob], rendered.filename, { type: "image/png" })
+        : null;
       try {
-        await navigator.share({
-          title: "My BornRare Birthday Identity",
-          text: generatedCaption,
-          url,
-        });
+        if (file && navigator.canShare?.({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: "My BornRare Birthday Identity",
+            text: captionWithUrl,
+            url,
+          });
+        } else {
+          await navigator.share({
+            title: "My BornRare Birthday Identity",
+            text: captionWithUrl,
+            url,
+          });
+        }
         return;
       } catch {
         // fallback below
       }
     }
 
-    if (platform === "linkedin") {
-      await navigator.clipboard.writeText(generatedCaption).catch(() => {});
-      setStatusMsg("LinkedIn share dialog opened & caption copied so you can paste it into your post.");
+    // Also download card PNG when posting on X / LinkedIn so user can attach the photo directly if desired,
+    // while the shared link also serves a 1200x630 PNG og:image preview card automatically.
+    if (platform === "x" || platform === "linkedin") {
+      await handleDownload(platform === "x" ? "x-post" : "linkedin", "png");
+      await navigator.clipboard.writeText(captionWithUrl).catch(() => {});
+      setStatusMsg(
+        platform === "x"
+          ? "X composer opened with your link & card PNG downloaded if you want to attach it directly."
+          : "LinkedIn share opened with your link, caption copied, and card PNG downloaded."
+      );
     }
 
     const encodedUrl = encodeURIComponent(url);
-    const encodedText = encodeURIComponent(generatedCaption);
+    const shortTweet =
+      analysis.primaryRarity.rarityScore !== null
+        ? `I just discovered how rare my birthday is! ✨ Score: ${analysis.primaryRarity.rarityScore}/100 (${analysis.primaryRarity.rarityBadge}). Check yours at`
+        : `I just unlocked my birthday identity card on BornRare! ✨ Check yours at`;
+
     const urls: Record<string, string> = {
-      x: `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`,
+      x: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shortTweet)}&url=${encodedUrl}&hashtags=BornRare,BirthdayRarity`,
       linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
-      whatsapp: `https://wa.me/?text=${encodeURIComponent(`${generatedCaption}\n${url}`)}`,
-      telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`,
+      whatsapp: `https://wa.me/?text=${encodeURIComponent(captionWithUrl)}`,
+      telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(shortTweet)}`,
     };
 
     if (urls[platform]) {
@@ -266,33 +296,33 @@ export function SocialSharePanel({
 
   return (
     <div className="space-y-4">
-      {/* Primary Social Buttons: X (Twitter), LinkedIn, Instagram */}
-      <div className="grid gap-2.5 sm:grid-cols-3">
+      {/* Primary Social Buttons: crisp single-line labels that never overflow vertically */}
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         <button
           type="button"
           onClick={() => handleShare("x")}
-          className="flex h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#0F1419] px-4 text-sm font-semibold text-white transition-all hover:border-white/35 hover:brightness-110"
+          className="flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/15 bg-[#0F1419] px-3 text-xs font-semibold leading-none text-white transition-all hover:border-white/35 hover:brightness-110 sm:text-sm"
         >
-          <span className="font-mono text-base font-bold leading-none">𝕏</span>
-          <span>Share on X / Twitter</span>
+          <span className="font-mono text-sm font-bold leading-none">𝕏</span>
+          <span>Post on X</span>
         </button>
 
         <button
           type="button"
           onClick={() => handleShare("linkedin")}
-          className="flex h-11 items-center justify-center gap-2 rounded-xl border border-[#0A66C2]/60 bg-[#0A66C2] px-4 text-sm font-semibold text-white transition-all hover:brightness-110"
+          className="flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#0A66C2]/60 bg-[#0A66C2] px-3 text-xs font-semibold leading-none text-white transition-all hover:brightness-110 sm:text-sm"
         >
-          <Linkedin className="h-4 w-4" />
-          <span>Share on LinkedIn</span>
+          <Linkedin className="h-4 w-4 shrink-0" />
+          <span>LinkedIn</span>
         </button>
 
         <button
           type="button"
           onClick={() => handleShare("instagram")}
-          className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] px-4 text-sm font-semibold text-white shadow-lg shadow-pink-500/20 transition-all hover:brightness-110"
+          className="flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] px-3 text-xs font-semibold leading-none text-white shadow-lg shadow-pink-500/20 transition-all hover:brightness-110 sm:text-sm"
         >
-          <Instagram className="h-4 w-4" />
-          <span>Share on Instagram</span>
+          <Instagram className="h-4 w-4 shrink-0" />
+          <span>Instagram</span>
         </button>
       </div>
 
@@ -300,11 +330,11 @@ export function SocialSharePanel({
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={() => handleDownload()} disabled={exporting}>
           <Download className="h-3.5 w-3.5" />
-          {exporting ? "Exporting..." : `Download ${format.toUpperCase()}`}
+          <span>{exporting ? "Exporting..." : `Download ${format.toUpperCase()}`}</span>
         </Button>
         <Button size="sm" variant="secondary" onClick={ensureShareUrl} disabled={publishing}>
           <Link2 className="h-3.5 w-3.5" />
-          {shareUrl ? "Link Active" : publishing ? "Creating..." : "Public Link"}
+          <span>{shareUrl ? "Link Active" : publishing ? "Creating..." : "Public Link"}</span>
         </Button>
         <Button size="sm" variant="secondary" onClick={() => handleShare("whatsapp")}>
           WhatsApp
@@ -314,25 +344,25 @@ export function SocialSharePanel({
         </Button>
         <Button size="sm" variant="secondary" onClick={() => handleShare("native")}>
           <Share2 className="h-3.5 w-3.5" />
-          More
+          <span>More</span>
         </Button>
         <Button
           size="sm"
           variant="outline"
           onClick={() => {
-            navigator.clipboard.writeText(generatedCaption);
+            navigator.clipboard.writeText(buildCaption(shareUrl));
             setCopiedCaption(true);
             setTimeout(() => setCopiedCaption(false), 2000);
           }}
         >
           {copiedCaption ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-          {copiedCaption ? "Caption Copied" : "Copy Caption"}
+          <span>{copiedCaption ? "Caption Copied" : "Copy Caption"}</span>
         </Button>
       </div>
 
       {shareUrl && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#22D3EE]/35 bg-[#22D3EE]/10 p-3 text-xs">
-          <a href={shareUrl} target="_blank" rel="noreferrer" className="truncate font-mono text-[#22D3EE] underline">
+          <a href={shareUrl} target="_blank" rel="noreferrer" className="max-w-full truncate font-mono text-[#22D3EE] underline">
             {shareUrl}
           </a>
           <div className="flex gap-2">
@@ -346,11 +376,11 @@ export function SocialSharePanel({
               }}
             >
               {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copiedLink ? "Copied" : "Copy Link"}
+              <span>{copiedLink ? "Copied" : "Copy Link"}</span>
             </Button>
             <Button size="sm" variant="danger" onClick={handleRevoke}>
               <Trash2 className="h-3.5 w-3.5" />
-              Revoke
+              <span>Revoke</span>
             </Button>
           </div>
         </div>
@@ -358,9 +388,10 @@ export function SocialSharePanel({
 
       {instagramGuideOpen && (
         <div className="rounded-xl border border-[#EC4899]/40 bg-[#EC4899]/10 p-3.5 text-xs leading-relaxed">
-          <strong>Ready for Instagram:</strong> Your 1080×1350 Instagram card image was downloaded
-          and your caption is copied to your clipboard. Open Instagram → tap <strong>+</strong> →
-          select the downloaded BornRare card from your gallery → paste the caption.
+          <strong>Ready for Instagram:</strong> Your 1080×1350 card image was downloaded and your
+          caption (including your BornRare link) was copied. Open Instagram → tap <strong>+</strong>{" "}
+          → select the downloaded BornRare card → paste the caption (or add a Link sticker on
+          Stories).
         </div>
       )}
 

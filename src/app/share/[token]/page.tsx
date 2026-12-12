@@ -1,9 +1,18 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getShareCardByToken } from "@/lib/storage/data-store";
 import { IdentityCard } from "@/components/cards/IdentityCard";
 import { Button, GlassCard } from "@/components/ui/primitives";
+
+async function resolvePublicOrigin(): Promise<string> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") || h.get("host");
+  const proto = h.get("x-forwarded-proto") || (host?.includes("localhost") ? "http" : "https");
+  if (host) return `${proto}://${host}`;
+  return process.env.NEXT_PUBLIC_APP_URL || "https://bornrare.cv";
+}
 
 export async function generateMetadata({
   params,
@@ -21,22 +30,34 @@ export async function generateMetadata({
   const p = card.approvedPublicPayload;
   const name = p.showName ? p.displayName : "Cosmic Voyager";
   const scoreText = p.rarityScore !== null ? `Rarity Score: ${p.rarityScore}/100` : "Birthday Identity";
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bornrare.cv";
+  const origin = await resolvePublicOrigin();
+  const ogImageUrl = `${origin}/api/cards/${token}/image`;
+  const canonicalUrl = `${origin}/share/${token}`;
 
   return {
     title: `${name}'s BornRare Identity Card`,
-    description: `${scoreText} — Discover how rare your birthday is on BornRare.`,
+    description: `${scoreText} — Discover how rare your birthday is at bornrare.cv.`,
     robots: { index: false, follow: false },
     openGraph: {
       title: `${name}'s BornRare Identity Card`,
-      description: `${scoreText}. Think your birthday is rarer? Find out on BornRare.`,
-      images: [`${appUrl}/api/cards/${token}/image`],
+      description: `${scoreText}. Think your birthday is rarer? Find out at bornrare.cv.`,
+      url: canonicalUrl,
+      type: "website",
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: `${name}'s BornRare Birthday Identity Card`,
+          type: "image/png",
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: `${name}'s BornRare Identity Card`,
-      description: `${scoreText}. Discover your birthday rarity on BornRare.`,
-      images: [`${appUrl}/api/cards/${token}/image`],
+      description: `${scoreText}. Discover your birthday rarity at bornrare.cv.`,
+      images: [ogImageUrl],
     },
   };
 }
@@ -53,11 +74,11 @@ export default async function PublicSharePage({
     notFound();
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bornrare.cv";
+  const origin = await resolvePublicOrigin();
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
-      <div className="text-center space-y-2">
+      <div className="space-y-2 text-center">
         <p className="text-xs font-semibold uppercase tracking-widest text-[#22D3EE]">
           Shared BornRare Identity
         </p>
@@ -65,13 +86,13 @@ export default async function PublicSharePage({
           Think your birthday is rarer than mine?
         </h1>
         <p className="text-sm text-[var(--text-secondary)]">
-          Find out on BornRare using verified daily birth statistics.
+          Find out at bornrare.cv using verified daily birth statistics.
         </p>
       </div>
 
       <IdentityCard
         payload={card.approvedPublicPayload}
-        qrTargetUrl={`${appUrl}/share/${token}`}
+        qrTargetUrl={`${origin}/share/${token}`}
       />
 
       <GlassCard className="flex flex-col items-center justify-between gap-4 sm:flex-row">

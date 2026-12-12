@@ -14,9 +14,9 @@ test.describe("BornRare End-to-End User Journeys", () => {
     await expect(page).toHaveURL(/\/results/, { timeout: 15_000 });
     await expect(page.getByText(/Alex E2E, your birthday has a story of its own/i)).toBeVisible();
     await expect(page.getByText("100", { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /Share on X \/ Twitter/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Share on LinkedIn/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Share on Instagram/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Post on X/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /LinkedIn/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Instagram/i })).toBeVisible();
 
     await page.getByRole("link", { name: /Customize & Share Card/i }).click();
     await expect(page).toHaveURL(/\/customize/);
