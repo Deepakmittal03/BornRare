@@ -6,7 +6,7 @@
   "crons": [
     {
       "path": "/api/admin/sheets/retry",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 0 * * *"
     }
   ]
 }
