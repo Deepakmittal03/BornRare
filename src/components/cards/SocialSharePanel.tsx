@@ -190,10 +190,66 @@ export function SocialSharePanel({
     }).catch(() => {});
   };
 
+  const copyCardImageToClipboard = async (targetPreset: ExportDimensionPreset): Promise<boolean> => {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.clipboard ||
+      typeof ClipboardItem === "undefined"
+    ) {
+      return false;
+    }
+    try {
+      const item = new ClipboardItem({
+        "image/png": renderCardBlob(targetPreset, "png").then((r) => {
+          if (!r) throw new Error("Render failed");
+          return r.blob;
+        }),
+      });
+      await navigator.clipboard.write([item]);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const handleShare = async (
     platform: "x" | "linkedin" | "instagram" | "whatsapp" | "telegram" | "native"
   ) => {
     trackShareClick(platform);
+
+    if (platform === "x" || platform === "linkedin") {
+      // Open popup synchronously on user click so browser never blocks it,
+      // and copy PNG to clipboard BEFORE leaving focus.
+      const popup = window.open("about:blank", "_blank", "noopener,noreferrer");
+      const copiedImg = await copyCardImageToClipboard(
+        platform === "x" ? "x-post" : "linkedin"
+      );
+      const url = (await ensureShareUrl()) ?? "https://bornrare.cv";
+      const encodedUrl = encodeURIComponent(url);
+      const shortTweet =
+        analysis.primaryRarity.rarityScore !== null
+          ? `I just discovered how rare my birthday is! ✨ Score: ${analysis.primaryRarity.rarityScore}/100 (${analysis.primaryRarity.rarityBadge}). Check yours at`
+          : `I just unlocked my birthday identity card on BornRare! ✨ Check yours at`;
+
+      const target =
+        platform === "x"
+          ? `https://twitter.com/intent/tweet?text=${encodeURIComponent(shortTweet)}&url=${encodedUrl}&hashtags=BornRare,BirthdayRarity`
+          : `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
+
+      if (popup) {
+        popup.location.href = target;
+      } else {
+        window.open(target, "_blank", "noopener,noreferrer");
+      }
+
+      setStatusMsg(
+        copiedImg
+          ? `${platform === "x" ? "X" : "LinkedIn"} opened! Card PNG copied to clipboard (press Ctrl+V to paste photo in box, or click Post to auto-attach via link preview).`
+          : `${platform === "x" ? "X" : "LinkedIn"} opened with your link (auto-attaches PNG preview when posted).`
+      );
+      return;
+    }
+
     const url = (await ensureShareUrl()) ?? "https://bornrare.cv";
     const captionWithUrl = buildCaption(url);
 
@@ -248,35 +304,6 @@ export function SocialSharePanel({
       }
     }
 
-    // Copy card PNG to clipboard without triggering a file download so users can press Ctrl+V
-    // in X / LinkedIn if they want a native image in the draft, while the URL also renders a 1200x630 PNG preview card.
-    if (platform === "x" || platform === "linkedin") {
-      renderCardBlob(platform === "x" ? "x-post" : "linkedin", "png")
-        .then(async (rendered) => {
-          if (
-            rendered &&
-            typeof navigator !== "undefined" &&
-            navigator.clipboard &&
-            typeof ClipboardItem !== "undefined"
-          ) {
-            try {
-              await navigator.clipboard.write([
-                new ClipboardItem({ "image/png": rendered.blob }),
-              ]);
-            } catch {
-              await navigator.clipboard.writeText(captionWithUrl).catch(() => {});
-            }
-          }
-        })
-        .catch(() => {});
-
-      setStatusMsg(
-        platform === "x"
-          ? "X opened with your share link (auto-renders your card preview when posted). Card image also copied—press Ctrl+V to paste directly!"
-          : "LinkedIn opened with your share link (auto-renders your card preview). Card image also copied—press Ctrl+V to paste!"
-      );
-    }
-
     const encodedUrl = encodeURIComponent(url);
     const shortTweet =
       analysis.primaryRarity.rarityScore !== null
@@ -284,8 +311,6 @@ export function SocialSharePanel({
         : `I just unlocked my birthday identity card on BornRare! ✨ Check yours at`;
 
     const urls: Record<string, string> = {
-      x: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shortTweet)}&url=${encodedUrl}&hashtags=BornRare,BirthdayRarity`,
-      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
       whatsapp: `https://wa.me/?text=${encodeURIComponent(captionWithUrl)}`,
       telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(shortTweet)}`,
     };
@@ -348,6 +373,21 @@ export function SocialSharePanel({
         <Button size="sm" onClick={() => handleDownload()} disabled={exporting}>
           <Download className="h-3.5 w-3.5" />
           <span>{exporting ? "Exporting..." : `Download ${format.toUpperCase()}`}</span>
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={async () => {
+            const ok = await copyCardImageToClipboard(preset);
+            setStatusMsg(
+              ok
+                ? "Card PNG copied to clipboard! Paste with Ctrl+V on X, LinkedIn, or WhatsApp."
+                : "Clipboard image copy is not supported in this browser; use Download instead."
+            );
+          }}
+        >
+          <Copy className="h-3.5 w-3.5" />
+          <span>Copy Card Pic</span>
         </Button>
         <Button size="sm" variant="secondary" onClick={ensureShareUrl} disabled={publishing}>
           <Link2 className="h-3.5 w-3.5" />
