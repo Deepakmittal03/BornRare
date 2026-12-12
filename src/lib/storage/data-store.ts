@@ -228,7 +228,7 @@ export async function saveConsentingSubmission(
 
   const supabase = getSupabaseServiceClient();
   if (supabase && isSupabaseConfigured()) {
-    await supabase.from("submissions").insert({
+    const { error } = await supabase.from("submissions").insert({
       id: submission.id,
       display_name: submission.displayName,
       date_of_birth: submission.dateOfBirth,
@@ -251,6 +251,9 @@ export async function saveConsentingSubmission(
       share_action_count: submission.shareActionCount,
       deletion_token_hash: submission.deletionTokenHash,
     });
+    if (error) {
+      throw new Error(`Failed to store submission in database: ${error.message}`);
+    }
   } else {
     const store = readLocalStore();
     store.submissions.unshift(submission);

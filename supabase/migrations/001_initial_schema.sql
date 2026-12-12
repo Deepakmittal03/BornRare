@@ -251,3 +251,68 @@ CREATE POLICY "Admins read own profile" ON public.admin_profiles
 
 CREATE POLICY "Admins manage platform settings" ON public.platform_settings
   FOR ALL USING (public.is_bornrare_admin());
+
+-- Seed built-in reference dataset metadata so submissions.dataset_id FK resolves cleanly
+INSERT INTO public.datasets (
+  id, slug, dataset_name, source_organization, source_url, country_code,
+  geographic_scope, coverage_start, coverage_end, total_births, granularity,
+  dataset_version, methodology, license, limitations, is_active, is_default_reference
+) VALUES
+(
+  '11111111-1111-4111-8111-111111111101',
+  'us-cdc-ssa-1994-2014',
+  'United States Daily Births (CDC/NCHS + SSA, 1994–2014)',
+  'US Centers for Disease Control (NCHS) & Social Security Administration (compiled via FiveThirtyEight)',
+  'https://github.com/fivethirtyeight/data/tree/master/births',
+  'US',
+  'United States Reference Population (1994–2014)',
+  '1994-01-01',
+  '2014-12-31',
+  85712738,
+  'daily',
+  '2016.1-combined',
+  'Combines non-overlapping daily live-birth records from CDC/NCHS (1994–1999) and US Social Security Administration (2000–2014). Calendar frequencies are exposure-normalized by dividing each calendar day''s total births by the number of times that calendar date occurred in the 21-year span.',
+  'CC BY 4.0 (FiveThirtyEight compilation of US Government public data)',
+  'Covers United States births between 1994 and 2014 only; does not represent global human birth seasonality or countries with different holiday/delivery practices.',
+  TRUE,
+  TRUE
+),
+(
+  '11111111-1111-4111-8111-111111111102',
+  'us-ssa-2000-2014',
+  'United States Daily Births (SSA, 2000–2014)',
+  'US Social Security Administration (compiled via FiveThirtyEight)',
+  'https://raw.githubusercontent.com/fivethirtyeight/data/master/births/US_births_2000-2014_SSA.csv',
+  'US',
+  'United States (2000–2014)',
+  '2000-01-01',
+  '2014-12-31',
+  62187024,
+  'daily',
+  '2016.1-ssa',
+  'Daily birth counts recorded by the US Social Security Administration from 2000 through 2014, normalized by calendar-day exposure across the 15-year window.',
+  'CC BY 4.0',
+  'Represents US Social Security number applications/births from 2000–2014.',
+  TRUE,
+  FALSE
+),
+(
+  '11111111-1111-4111-8111-111111111103',
+  'us-cdc-1994-2003',
+  'United States Daily Births (CDC/NCHS, 1994–2003)',
+  'US Centers for Disease Control and Prevention / NCHS (compiled via FiveThirtyEight)',
+  'https://raw.githubusercontent.com/fivethirtyeight/data/master/births/US_births_1994-2003_CDC_NCHS.csv',
+  'US',
+  'United States (1994–2003)',
+  '1994-01-01',
+  '2003-12-31',
+  39722137,
+  'daily',
+  '2016.1-cdc',
+  'Daily live-birth counts compiled from CDC National Center for Health Statistics natality files (1994–2003), normalized by calendar-day exposure.',
+  'CC BY 4.0',
+  'Covers US births from 1994–2003 only; includes two leap days (1996, 2000).',
+  TRUE,
+  FALSE
+)
+ON CONFLICT (id) DO NOTHING;
