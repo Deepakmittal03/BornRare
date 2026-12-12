@@ -27,7 +27,6 @@ interface PostToggleOptions {
   aura: boolean;
   generation: boolean;
   emojis: boolean;
-  hashtags: boolean;
 }
 
 interface SocialSharePanelProps {
@@ -64,7 +63,6 @@ export function SocialSharePanel({
     aura: true,
     generation: false,
     emojis: true,
-    hashtags: true,
   });
 
   const togglePostOption = (key: keyof PostToggleOptions) => {
@@ -148,14 +146,12 @@ export function SocialSharePanel({
   const buildCaption = (link?: string | null) => {
     const targetLink = link || PUBLIC_SITE_URL;
     const body = buildPostBody();
-    const tags = postToggles.hashtags ? "\n\n#BornRare #BirthdayRarity" : "";
-    return `${body}\n${targetLink}${tags}`;
+    return `${body}\n${targetLink}`;
   };
 
   const postBodyPreview = buildPostBody();
   const fullPostPreview = buildCaption(PUBLIC_SITE_URL);
-  const estimatedXChars =
-    postBodyPreview.length + 24 + (postToggles.hashtags ? 26 : 0);
+  const estimatedXChars = postBodyPreview.length + 24;
 
   const renderCardBlob = async (
     targetPreset: ExportDimensionPreset = preset,
@@ -332,11 +328,10 @@ export function SocialSharePanel({
       const url = PUBLIC_SITE_URL;
       const encodedUrl = encodeURIComponent(url);
       const formattedBody = buildPostBody();
-      const hashtagsParam = postToggles.hashtags ? "&hashtags=BornRare,BirthdayRarity" : "";
 
       const target =
         platform === "x"
-          ? `https://twitter.com/intent/tweet?text=${encodeURIComponent(formattedBody + "\n")}&url=${encodedUrl}${hashtagsParam}`
+          ? `https://twitter.com/intent/tweet?text=${encodeURIComponent(formattedBody + "\n")}&url=${encodedUrl}`
           : `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
 
       window.open(target, "_blank", "noopener,noreferrer");
@@ -473,7 +468,6 @@ export function SocialSharePanel({
               { key: "aura", label: "🔮 Aura" },
               { key: "generation", label: "🧬 Gen" },
               { key: "emojis", label: "✨ Emojis" },
-              { key: "hashtags", label: "🏷️ Tags" },
             ] as const
           ).map((chip) => {
             const active = postToggles[chip.key];
