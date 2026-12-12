@@ -21,7 +21,7 @@ export async function generateMetadata({
   const p = card.approvedPublicPayload;
   const name = p.showName ? p.displayName : "Cosmic Voyager";
   const scoreText = p.rarityScore !== null ? `Rarity Score: ${p.rarityScore}/100` : "Birthday Identity";
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bornrare.cv";
 
   return {
     title: `${name}'s BornRare Identity Card`,
@@ -53,7 +53,7 @@ export default async function PublicSharePage({
     notFound();
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bornrare.cv";
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">

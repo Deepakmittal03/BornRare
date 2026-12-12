@@ -310,7 +310,7 @@ export function CardStudio() {
           <IdentityCard
             cardRef={cardRef}
             payload={renderedPayload}
-            qrTargetUrl={shareUrl || "https://bornrare.app"}
+            qrTargetUrl={shareUrl || "https://bornrare.cv"}
           />
 
           <GlassCard className="space-y-4">

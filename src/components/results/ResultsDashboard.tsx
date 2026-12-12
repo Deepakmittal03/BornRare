@@ -38,7 +38,7 @@ function downloadBirthdayIcs(result: BirthdayAnalysisResult, nextIso: string) {
     "VERSION:2.0",
     "PRODID:-//BornRare//Birthday Reminder//EN",
     "BEGIN:VEVENT",
-    `UID:${result.analysisId}@bornrare.app`,
+    `UID:${result.analysisId}@bornrare.cv`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
     `DTSTART;VALUE=DATE:${yyyymmdd}`,
     `SUMMARY:${result.user.displayName}'s Birthday (BornRare)`,
@@ -278,7 +278,7 @@ export function ResultsDashboard() {
           <IdentityCard
             cardRef={cardPreviewRef}
             payload={buildInitialCardPayload(result)}
-            qrTargetUrl={shareUrl || "https://bornrare.app"}
+            qrTargetUrl={shareUrl || "https://bornrare.cv"}
           />
         </div>
         <GlassCard className="space-y-4 lg:col-span-5">

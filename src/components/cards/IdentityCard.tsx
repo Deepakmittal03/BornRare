@@ -19,7 +19,7 @@ interface IdentityCardProps {
 
 export function IdentityCard({
   payload,
-  qrTargetUrl = "https://bornrare.app",
+  qrTargetUrl = "https://bornrare.cv",
   isDemo = false,
   compact = false,
   className,
@@ -414,7 +414,7 @@ export function IdentityCard({
             <p className="font-mono text-[10px] font-semibold uppercase tracking-wider leading-none">
               <span style={{ color: accent }}>Think yours is rarer?</span>{" "}
               <span style={{ color: theme.textMuted }}>
-                Check at bornrare.app • {payload.datasetScopeLabel}
+                Check at bornrare.cv • {payload.datasetScopeLabel}
               </span>
             </p>
           </div>

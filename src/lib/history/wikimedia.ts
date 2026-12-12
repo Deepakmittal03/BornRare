@@ -54,7 +54,7 @@ export async function fetchOnThisDayHistory(
   try {
     const resp = await fetch(endpoint, {
       headers: {
-        "User-Agent": "BornRare/1.0 (https://bornrare.app; contact@bornrare.app)",
+        "User-Agent": "BornRare/1.0 (https://bornrare.cv; contact@bornrare.cv)",
         Accept: "application/json",
       },
       next: { revalidate: 21600 },

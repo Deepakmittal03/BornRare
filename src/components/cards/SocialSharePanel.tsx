@@ -45,8 +45,8 @@ export function SocialSharePanel({
 
   const generatedCaption =
     analysis.primaryRarity.rarityScore !== null
-      ? `I just discovered how rare my birthday is! ✨\n\nMy birthday rarity score: ${analysis.primaryRarity.rarityScore}/100 (${analysis.primaryRarity.rarityBadge}).\n\nDiscover your birthday identity at BornRare.\n\n#BornRare #BirthdayRarity #DiscoverYourRarity`
-      : `I just unlocked my birthday identity card on BornRare! ✨\n\n#BornRare #BirthdayIdentity`;
+      ? `I just discovered how rare my birthday is! ✨\n\nMy birthday rarity score: ${analysis.primaryRarity.rarityScore}/100 (${analysis.primaryRarity.rarityBadge}).\n\nDiscover your birthday identity at https://bornrare.cv\n\n#BornRare #BirthdayRarity #DiscoverYourRarity`
+      : `I just unlocked my birthday identity card on BornRare! ✨\n\nDiscover yours at https://bornrare.cv\n\n#BornRare #BirthdayIdentity`;
 
   const renderCardBlob = async (
     targetPreset: ExportDimensionPreset = preset,
@@ -214,7 +214,7 @@ export function SocialSharePanel({
       return;
     }
 
-    const url = (await ensureShareUrl()) ?? window.location.origin;
+    const url = (await ensureShareUrl()) ?? "https://bornrare.cv";
 
     if (platform === "native" && typeof navigator !== "undefined" && navigator.share) {
       try {

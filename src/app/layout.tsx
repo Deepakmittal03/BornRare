@@ -17,7 +17,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { AmbientBackdrop, PageTransition } from "@/components/ui/MotionPrimitives";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bornrare.cv";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),

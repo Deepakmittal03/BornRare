@@ -70,7 +70,7 @@ export async function GET(
   <text x="832" y="418" fill="#22D3EE" font-family="Arial, sans-serif" font-size="20">${escapeXml(p.auraTitle)}</text>
 
   <text x="88" y="495" fill="#CBD5E1" font-family="Arial, sans-serif" font-size="20">“${quote.slice(0, 95)}${quote.length > 95 ? "..." : ""}”</text>
-  <text x="88" y="548" fill="#64748B" font-family="Arial, sans-serif" font-size="16">Scope: ${scope} • bornrare.app</text>
+  <text x="88" y="548" fill="#64748B" font-family="Arial, sans-serif" font-size="16">Scope: ${scope} • bornrare.cv</text>
 </svg>`;
 
   return new NextResponse(svg, {
