@@ -1,10 +1,13 @@
 import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bornrare.cv";
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://www.bornrare.cv").replace(
+    /^https:\/\/bornrare\.cv\/?$/,
+    "https://www.bornrare.cv"
+  );
   return {
     rules: [
-      // Allow social media link-preview bots to fetch public /share/[token] cards & PNG images
+      // Allow social media link-preview bots to fetch homepage covers and public /share/[token] PNGs
       {
         userAgent: [
           "Twitterbot",
@@ -14,7 +17,7 @@ export default function robots(): MetadataRoute.Robots {
           "TelegramBot",
           "Discordbot",
         ],
-        allow: ["/share/", "/api/cards/"],
+        allow: ["/", "/opengraph-image", "/twitter-image", "/share/", "/api/cards/"],
       },
       {
         userAgent: "*",

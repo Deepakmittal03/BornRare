@@ -17,7 +17,8 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { AmbientBackdrop, PageTransition } from "@/components/ui/MotionPrimitives";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bornrare.cv";
+const rawAppUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.bornrare.cv";
+const appUrl = rawAppUrl.replace(/^https:\/\/bornrare\.cv\/?$/, "https://www.bornrare.cv");
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
@@ -34,6 +35,7 @@ export const metadata: Metadata = {
       "Billions of people. One birthday identity. Transparent birthday rarity analytics and shareable digital identity cards.",
     type: "website",
     siteName: "BornRare",
+    url: `${appUrl}/`,
   },
   twitter: {
     card: "summary_large_image",
