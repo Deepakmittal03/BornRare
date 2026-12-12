@@ -18,6 +18,18 @@ import { EXPORT_DIMENSION_PRESETS } from "@/lib/card-generator/themes";
 
 const PUBLIC_SITE_URL = "https://www.bornrare.cv/";
 
+type PostStyle = "viral" | "aesthetic" | "minimal";
+
+interface PostToggleOptions {
+  score: boolean;
+  rank: boolean;
+  weekday: boolean;
+  aura: boolean;
+  generation: boolean;
+  emojis: boolean;
+  hashtags: boolean;
+}
+
 interface SocialSharePanelProps {
   analysis: BirthdayAnalysisResult;
   payload: PublicCardPayload;
@@ -44,13 +56,106 @@ export function SocialSharePanel({
   const [copiedLink, setCopiedLink] = useState(false);
   const [instagramGuideOpen, setInstagramGuideOpen] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [postStyle, setPostStyle] = useState<PostStyle>("viral");
+  const [postToggles, setPostToggles] = useState<PostToggleOptions>({
+    score: true,
+    rank: true,
+    weekday: true,
+    aura: true,
+    generation: false,
+    emojis: true,
+    hashtags: true,
+  });
+
+  const togglePostOption = (key: keyof PostToggleOptions) => {
+    setPostToggles((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const buildPostBody = () => {
+    const e = postToggles.emojis;
+    const score = analysis.primaryRarity.rarityScore;
+    const badge = analysis.primaryRarity.rarityBadge;
+    const rank = analysis.primaryRarity.rarityRank;
+    const eligible = analysis.primaryRarity.eligibleDayCount || 366;
+    const pct = analysis.primaryRarity.rarityPercentile;
+    const weekday = analysis.calendarFacts.weekdayAtBirth;
+    const aura = analysis.identity.aura.title;
+    const zodiac = `${analysis.identity.westernZodiac.symbol} ${analysis.identity.westernZodiac.sign}`;
+    const generation = analysis.calendarFacts.generation;
+
+    const header =
+      postStyle === "minimal"
+        ? `${e ? "✨ " : ""}My BornRare Birthday Identity`
+        : postStyle === "aesthetic"
+          ? `${e ? "🌌 " : ""}My birthday has a story of its own`
+          : `${e ? "✨ " : ""}Just unlocked my BornRare Birthday Identity!`;
+
+    const lines: string[] = [];
+
+    if (postStyle === "minimal") {
+      const chips: string[] = [];
+      if (postToggles.score && score !== null) {
+        chips.push(`${e ? "🏆 " : ""}${score}/100 (${badge})`);
+      }
+      if (postToggles.rank && rank !== null) {
+        chips.push(`${e ? "📊 " : ""}#${rank}/${eligible}`);
+      }
+      if (postToggles.weekday) {
+        chips.push(`${e ? "🗓️ " : ""}${weekday}`);
+      }
+      if (postToggles.aura) {
+        chips.push(`${e ? "🔮 " : ""}${aura}`);
+      }
+      if (postToggles.generation) {
+        chips.push(`${e ? "🧬 " : ""}${generation}`);
+      }
+      if (chips.length > 0) lines.push(chips.join(" • "));
+    } else {
+      if (postToggles.score && score !== null) {
+        lines.push(`${e ? "🏆 " : "• "}Rarity: ${score}/100 (${badge})`);
+      }
+      if (postToggles.rank && rank !== null) {
+        const pctPart = pct !== null ? ` (${pct.toFixed(1)}%)` : "";
+        lines.push(`${e ? "📊 " : "• "}Rank: #${rank}/${eligible}${pctPart}`);
+      }
+      if (postToggles.weekday) {
+        lines.push(
+          `${e ? "🗓️ " : "• "}${postStyle === "aesthetic" ? `Arrived on a ${weekday}` : `Born on: ${weekday}`}`
+        );
+      }
+      if (postToggles.aura) {
+        lines.push(
+          `${e ? "🔮 " : "• "}${postStyle === "aesthetic" ? `${aura} • ${zodiac}` : `Aura: ${aura} • ${zodiac}`}`
+        );
+      }
+      if (postToggles.generation) {
+        lines.push(`${e ? "🧬 " : "• "}Era: ${generation}`);
+      }
+    }
+
+    const cta =
+      postStyle === "minimal"
+        ? `Check yours${e ? " 👇" : ":"}`
+        : postStyle === "aesthetic"
+          ? `Unlock yours${e ? " ✨👇" : ":"}`
+          : `Think yours is rarer? Check here${e ? " 👇" : ":"}`;
+
+    return [header, lines.length > 0 ? lines.join("\n") : null, cta]
+      .filter(Boolean)
+      .join("\n\n");
+  };
 
   const buildCaption = (link?: string | null) => {
     const targetLink = link || PUBLIC_SITE_URL;
-    return analysis.primaryRarity.rarityScore !== null
-      ? `I just discovered how rare my birthday is! ✨\n\nMy birthday rarity score: ${analysis.primaryRarity.rarityScore}/100 (${analysis.primaryRarity.rarityBadge}).\n\nView my card & check yours: ${targetLink}\n\n#BornRare #BirthdayRarity #DiscoverYourRarity`
-      : `I just unlocked my birthday identity card on BornRare! ✨\n\nView my card & check yours: ${targetLink}\n\n#BornRare #BirthdayIdentity`;
+    const body = buildPostBody();
+    const tags = postToggles.hashtags ? "\n\n#BornRare #BirthdayRarity" : "";
+    return `${body}\n${targetLink}${tags}`;
   };
+
+  const postBodyPreview = buildPostBody();
+  const fullPostPreview = buildCaption(PUBLIC_SITE_URL);
+  const estimatedXChars =
+    postBodyPreview.length + 24 + (postToggles.hashtags ? 26 : 0);
 
   const renderCardBlob = async (
     targetPreset: ExportDimensionPreset = preset,
@@ -226,14 +331,12 @@ export function SocialSharePanel({
       );
       const url = PUBLIC_SITE_URL;
       const encodedUrl = encodeURIComponent(url);
-      const shortTweet =
-        analysis.primaryRarity.rarityScore !== null
-          ? `I just discovered how rare my birthday is! ✨ Score: ${analysis.primaryRarity.rarityScore}/100 (${analysis.primaryRarity.rarityBadge}). Check yours at`
-          : `I just unlocked my birthday identity card on BornRare! ✨ Check yours at`;
+      const formattedBody = buildPostBody();
+      const hashtagsParam = postToggles.hashtags ? "&hashtags=BornRare,BirthdayRarity" : "";
 
       const target =
         platform === "x"
-          ? `https://twitter.com/intent/tweet?text=${encodeURIComponent(shortTweet)}&url=${encodedUrl}&hashtags=BornRare,BirthdayRarity`
+          ? `https://twitter.com/intent/tweet?text=${encodeURIComponent(formattedBody + "\n")}&url=${encodedUrl}${hashtagsParam}`
           : `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
 
       window.open(target, "_blank", "noopener,noreferrer");
@@ -301,14 +404,11 @@ export function SocialSharePanel({
     }
 
     const encodedUrl = encodeURIComponent(url);
-    const shortTweet =
-      analysis.primaryRarity.rarityScore !== null
-        ? `I just discovered how rare my birthday is! ✨ Score: ${analysis.primaryRarity.rarityScore}/100 (${analysis.primaryRarity.rarityBadge}). Check yours at`
-        : `I just unlocked my birthday identity card on BornRare! ✨ Check yours at`;
+    const telegramText = buildPostBody();
 
     const urls: Record<string, string> = {
       whatsapp: `https://wa.me/?text=${encodeURIComponent(captionWithUrl)}`,
-      telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(shortTweet)}`,
+      telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(telegramText)}`,
     };
 
     if (urls[platform]) {
@@ -334,6 +434,84 @@ export function SocialSharePanel({
 
   return (
     <div className="space-y-4">
+      {/* Post Style & Word Toggles */}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/70 p-3.5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+            Customize Post Format
+          </span>
+          <div className="flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/70 p-1">
+            {(
+              [
+                { id: "viral", label: "🔥 Viral" },
+                { id: "aesthetic", label: "🌌 Aesthetic" },
+                { id: "minimal", label: "⚡ Minimal" },
+              ] as const
+            ).map((styleItem) => (
+              <button
+                key={styleItem.id}
+                type="button"
+                onClick={() => setPostStyle(styleItem.id)}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-all ${
+                  postStyle === styleItem.id
+                    ? "bg-[#8B5CF6] text-white shadow-sm"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {styleItem.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { key: "score", label: "🏆 Score" },
+              { key: "rank", label: "📊 Rank" },
+              { key: "weekday", label: "🗓️ Weekday" },
+              { key: "aura", label: "🔮 Aura" },
+              { key: "generation", label: "🧬 Gen" },
+              { key: "emojis", label: "✨ Emojis" },
+              { key: "hashtags", label: "🏷️ Tags" },
+            ] as const
+          ).map((chip) => {
+            const active = postToggles[chip.key];
+            return (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={() => togglePostOption(chip.key)}
+                aria-pressed={active}
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-all ${
+                  active
+                    ? "border-[#22D3EE]/50 bg-[#22D3EE]/15 text-[#22D3EE]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-primary)]/40 text-[var(--text-secondary)] hover:border-white/25"
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/80 p-3">
+          <div className="mb-1.5 flex items-center justify-between text-[11px]">
+            <span className="font-medium text-[var(--text-secondary)]">Live Post Preview</span>
+            <span
+              className={`font-mono ${
+                estimatedXChars <= 280 ? "text-[#22C55E]" : "text-[#FBBF24]"
+              }`}
+            >
+              {estimatedXChars}/280 chars
+            </span>
+          </div>
+          <pre className="whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-[var(--text-primary)]">
+            {fullPostPreview}
+          </pre>
+        </div>
+      </div>
+
       {/* Primary Social Buttons: crisp single-line labels that never overflow vertically */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         <button
