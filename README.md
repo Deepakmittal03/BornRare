@@ -6,7 +6,7 @@
 BornRare is a full-stack Next.js (App Router) personalized birthday analytics, interactive data exploration, and shareable digital identity card platform backed by verified daily birth datasets.
 
 ---
-
+ 
 ## Key Features
 
 - **Real Birthday Rarity Engine**: Exposure-normalized frequency, competition ranking across all 366 calendar days, deterministic 0–100 rarity scores, leap-day transparency, and observed exact-date counts (`85,712,738` US births from CDC/NCHS 1994–2003 & US SSA 2000–2014).
