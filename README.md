@@ -1,4 +1,4 @@
-# BornRare — Discover How Rare You Are
+# BornRare — Discover How Rare You Are 
 
 **Tagline:** *Discover How Rare You Are.*  
 **Secondary Tagline:** *Billions of people. One birthday identity.*
